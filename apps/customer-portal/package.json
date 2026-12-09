@@ -1,0 +1,10 @@
+{
+  "name": "@smartwater/customer-portal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Customer Portal scaffold (scheduled Phase 07)'",
+    "typecheck": "echo 'Customer Portal typecheck skipped (Phase 07)'",
+    "lint": "echo 'Customer Portal lint skipped (Phase 07)'"
+  }
+}

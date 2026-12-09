@@ -1,0 +1,437 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum DataScope {
+  ALL_COMPANIES
+  COMPANY
+  ASSIGNED_BRANCHES
+  OWN_ONLY
+}
+
+enum UserType {
+  EXECUTIVE
+  OFFICE
+  PRODUCTION
+  DRIVER
+  CUSTOMER
+}
+
+enum ProductType {
+  BOTTLED_WATER
+  RETURNABLE_JUG
+  OEM_PRODUCT
+  PACKAGING
+  RAW_MATERIAL
+}
+
+enum CustomerType {
+  INDIVIDUAL
+  CORPORATE
+  DISTRIBUTOR
+  OEM
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(30)
+  nameTh    String   @map("name_th") @db.VarChar(200)
+  nameEn    String   @map("name_en") @db.VarChar(200)
+  taxId     String?  @map("tax_id") @db.VarChar(20)
+  phone     String?  @db.VarChar(40)
+  email     String?  @db.VarChar(150)
+  address   String?  @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String?  @map("created_by") @db.VarChar(64)
+  updatedBy String?  @map("updated_by") @db.VarChar(64)
+
+  branches    Branch[]
+  factories   Factory[]
+  departments Department[]
+  users       User[]
+  products    Product[]
+  customers   Customer[]
+  taxRates    TaxRate[]
+
+  @@index([isActive])
+  @@map("companies")
+}
+
+model Branch {
+  id           String   @id @default(cuid())
+  companyId    String   @map("company_id")
+  code         String   @db.VarChar(30)
+  branchNo     String   @default("00000") @map("branch_no") @db.VarChar(10)
+  nameTh       String   @map("name_th") @db.VarChar(200)
+  nameEn       String   @map("name_en") @db.VarChar(200)
+  isHeadOffice Boolean  @default(false) @map("is_head_office")
+  province     String?  @db.VarChar(100)
+  phone        String?  @db.VarChar(40)
+  address      String?  @db.Text
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdBy    String?  @map("created_by") @db.VarChar(64)
+  updatedBy    String?  @map("updated_by") @db.VarChar(64)
+
+  company          Company           @relation(fields: [companyId], references: [id])
+  factories        Factory[]
+  userBranchScopes UserBranchScope[]
+  customers        Customer[]
+
+  @@unique([companyId, code])
+  @@index([companyId, isActive])
+  @@map("branches")
+}
+
+model Factory {
+  id           String   @id @default(cuid())
+  companyId    String   @map("company_id")
+  branchId     String   @map("branch_id")
+  code         String   @db.VarChar(30)
+  nameTh       String   @map("name_th") @db.VarChar(200)
+  nameEn       String   @map("name_en") @db.VarChar(200)
+  fdaLicenseNo String?  @map("fda_license_no") @db.VarChar(80)
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdBy    String?  @map("created_by") @db.VarChar(64)
+  updatedBy    String?  @map("updated_by") @db.VarChar(64)
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch  @relation(fields: [branchId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([branchId])
+  @@map("factories")
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  companyId String   @map("company_id")
+  code      String   @db.VarChar(30)
+  nameTh    String   @map("name_th") @db.VarChar(200)
+  nameEn    String   @map("name_en") @db.VarChar(200)
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String?  @map("created_by") @db.VarChar(64)
+  updatedBy String?  @map("updated_by") @db.VarChar(64)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("departments")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  companyId           String    @map("company_id")
+  email               String    @unique @db.VarChar(150)
+  passwordHash        String    @map("password_hash") @db.VarChar(255)
+  fullName            String    @map("full_name") @db.VarChar(200)
+  userType            UserType  @default(OFFICE) @map("user_type")
+  isActive            Boolean   @default(true) @map("is_active")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  lastLoginAt         DateTime? @map("last_login_at")
+  version             Int       @default(1)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  createdBy           String?   @map("created_by") @db.VarChar(64)
+  updatedBy           String?   @map("updated_by") @db.VarChar(64)
+
+  company      Company           @relation(fields: [companyId], references: [id])
+  roles        UserRole[]
+  branchScopes UserBranchScope[]
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  securityLogs SecurityLog[]
+
+  @@index([companyId, isActive])
+  @@map("users")
+}
+
+model UserBranchScope {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  branchId  String   @map("branch_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by") @db.VarChar(64)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, branchId])
+  @@map("user_branch_scopes")
+}
+
+model Role {
+  id          String    @id @default(cuid())
+  code        String    @unique @db.VarChar(50)
+  nameTh      String    @map("name_th") @db.VarChar(120)
+  nameEn      String    @map("name_en") @db.VarChar(120)
+  description String?   @db.VarChar(500)
+  dataScope   DataScope @default(ASSIGNED_BRANCHES) @map("data_scope")
+  isSystem    Boolean   @default(false) @map("is_system")
+  isActive    Boolean   @default(true) @map("is_active")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdBy   String?   @map("created_by") @db.VarChar(64)
+  updatedBy   String?   @map("updated_by") @db.VarChar(64)
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@index([isActive])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  code        String   @unique @db.VarChar(80)
+  module      String   @db.VarChar(50)
+  page        String   @db.VarChar(50)
+  action      String   @db.VarChar(40)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  roles RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String   @map("role_id")
+  permissionId String   @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  roleId    String   @map("role_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  csrfToken String    @map("csrf_token") @db.VarChar(128)
+  userAgent String?   @map("user_agent") @db.VarChar(255)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id") @db.VarChar(64)
+  actorEmail String?  @map("actor_email") @db.VarChar(150)
+  action     String   @db.VarChar(50)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String   @map("entity_id") @db.VarChar(64)
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  requestId  String?  @map("request_id") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SecurityLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id") @db.VarChar(64)
+  email      String?  @db.VarChar(150)
+  eventType  String   @map("event_type") @db.VarChar(60)
+  severity   String   @default("INFO") @db.VarChar(20)
+  detail     String   @db.VarChar(500)
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  requestId  String?  @map("request_id") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([eventType, createdAt])
+  @@map("security_logs")
+}
+
+model UnitOfMeasure {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(20)
+  nameTh    String   @map("name_th") @db.VarChar(80)
+  nameEn    String   @map("name_en") @db.VarChar(80)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("units_of_measure")
+}
+
+model ProductCategory {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(30)
+  nameTh    String   @map("name_th") @db.VarChar(120)
+  nameEn    String   @map("name_en") @db.VarChar(120)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("product_categories")
+}
+
+model Brand {
+  id         String   @id @default(cuid())
+  code       String   @unique @db.VarChar(30)
+  nameTh     String   @map("name_th") @db.VarChar(120)
+  nameEn     String   @map("name_en") @db.VarChar(120)
+  isOemBrand Boolean  @default(false) @map("is_oem_brand")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id            String      @id @default(cuid())
+  companyId     String      @map("company_id")
+  sku           String      @unique @db.VarChar(50)
+  barcode       String?     @unique @db.VarChar(64)
+  nameTh        String      @map("name_th") @db.VarChar(200)
+  nameEn        String      @map("name_en") @db.VarChar(200)
+  categoryId    String      @map("category_id")
+  brandId       String      @map("brand_id")
+  baseUnitId    String      @map("base_unit_id")
+  productType   ProductType @map("product_type")
+  volumeMl      Int?        @map("volume_ml")
+  standardPrice Decimal     @map("standard_price") @db.Decimal(14, 2)
+  standardCost  Decimal     @map("standard_cost") @db.Decimal(14, 2)
+  fdaRegNo      String?     @map("fda_reg_no") @db.VarChar(60)
+  isReturnable  Boolean     @default(false) @map("is_returnable")
+  shelfLifeDays Int         @default(365) @map("shelf_life_days")
+  isActive      Boolean     @default(true) @map("is_active")
+  version       Int         @default(1)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  createdBy     String?     @map("created_by") @db.VarChar(64)
+  updatedBy     String?     @map("updated_by") @db.VarChar(64)
+
+  company  Company         @relation(fields: [companyId], references: [id])
+  category ProductCategory @relation(fields: [categoryId], references: [id])
+  brand    Brand           @relation(fields: [brandId], references: [id])
+  baseUnit UnitOfMeasure   @relation(fields: [baseUnitId], references: [id])
+
+  @@index([companyId, isActive])
+  @@index([categoryId])
+  @@index([productType])
+  @@map("products")
+}
+
+model Customer {
+  id              String       @id @default(cuid())
+  companyId       String       @map("company_id")
+  branchId        String       @map("branch_id")
+  code            String       @db.VarChar(40)
+  nameTh          String       @map("name_th") @db.VarChar(200)
+  nameEn          String?      @map("name_en") @db.VarChar(200)
+  customerType    CustomerType @map("customer_type")
+  taxId           String?      @map("tax_id") @db.VarChar(20)
+  phone           String       @db.VarChar(40)
+  email           String?      @db.VarChar(150)
+  billingAddress  String       @map("billing_address") @db.Text
+  shippingAddress String?      @map("shipping_address") @db.Text
+  province        String?      @db.VarChar(100)
+  creditLimit     Decimal      @default(0.00) @map("credit_limit") @db.Decimal(14, 2)
+  paymentTermDays Int          @default(0) @map("payment_term_days")
+  isActive        Boolean      @default(true) @map("is_active")
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  createdBy       String?      @map("created_by") @db.VarChar(64)
+  updatedBy       String?      @map("updated_by") @db.VarChar(64)
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch  @relation(fields: [branchId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([branchId, isActive])
+  @@index([customerType])
+  @@map("customers")
+}
+
+model TaxRate {
+  id            String    @id @default(cuid())
+  companyId     String    @map("company_id")
+  code          String    @unique @db.VarChar(30)
+  nameTh        String    @map("name_th") @db.VarChar(120)
+  nameEn        String    @map("name_en") @db.VarChar(120)
+  ratePercent   Decimal   @map("rate_percent") @db.Decimal(6, 4)
+  effectiveFrom DateTime  @map("effective_from")
+  effectiveTo   DateTime? @map("effective_to")
+  isActive      Boolean   @default(true) @map("is_active")
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, effectiveFrom])
+  @@map("tax_rates")
+}
+
+model SystemConfig {
+  id          String   @id @default(cuid())
+  configKey   String   @unique @map("config_key") @db.VarChar(80)
+  configValue String   @map("config_value") @db.Text
+  description String?  @db.VarChar(255)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   String?  @map("updated_by") @db.VarChar(64)
+
+  @@map("system_configs")
+}

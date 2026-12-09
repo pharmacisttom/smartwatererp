@@ -1,0 +1,84 @@
+name: SmartWater ERP CI
+
+on:
+  push:
+    branches: [develop, "feature/**"]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  verify:
+    name: Build, Typecheck, Unit & Integration Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: smartwater_test
+        ports:
+          - 3307:3306
+        options: >-
+          --character-set-server=utf8mb4
+          --collation-server=utf8mb4_unicode_ci
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3307/smartwater_test
+      TEST_DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3307/smartwater_test
+      REDIS_URL: redis://127.0.0.1:6379
+      SESSION_SECRET: ci_test_session_secret_32_characters_minimum
+      CSRF_SECRET: ci_test_csrf_secret_32_characters_minimum
+      WEB_ORIGIN: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check no tracked .env files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "ERROR: Sensitive .env file tracked in Git!"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client & migrate test DB
+        run: |
+          pnpm db:generate
+          pnpm --filter @smartwater/database exec prisma migrate deploy
+
+      - name: Typecheck & Build
+        run: |
+          pnpm typecheck
+          pnpm build
+
+      - name: Run Unit & Integration Tests
+        run: |
+          pnpm test:unit
+          pnpm test:integration

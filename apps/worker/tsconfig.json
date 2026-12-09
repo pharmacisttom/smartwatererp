@@ -1,0 +1,9 @@
+{
+  "extends": "@smartwater/config/tsconfig.node.json",
+  "compilerOptions": {
+    "declaration": false,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts"]
+}

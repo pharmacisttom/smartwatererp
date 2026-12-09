@@ -1,0 +1,10 @@
+{
+  "name": "@smartwater/driver-portal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Driver Portal scaffold (scheduled Phase 04)'",
+    "typecheck": "echo 'Driver Portal typecheck skipped (Phase 04)'",
+    "lint": "echo 'Driver Portal lint skipped (Phase 04)'"
+  }
+}

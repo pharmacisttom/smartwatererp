@@ -1,0 +1,36 @@
+{
+  "name": "@smartwater/database",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "db:generate": "prisma generate",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "seed": "tsx prisma/seed.ts",
+    "seed:test": "tsx prisma/seed.ts --test",
+    "migrate:test": "tsx prisma/migrate-test.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "argon2": "0.45.2"
+  },
+  "devDependencies": {
+    "@smartwater/config": "workspace:*",
+    "@types/node": "22.15.18",
+    "prisma": "6.19.3",
+    "tsx": "4.19.4",
+    "typescript": "5.9.3"
+  }
+}
