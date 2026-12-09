@@ -8,6 +8,11 @@ import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 export async function configureApp(app: Awaited<ReturnType<typeof NestFactory.create>>): Promise<void> {
+  const expressInstance = app.getHttpAdapter().getInstance() as { set?: (key: string, val: unknown) => void };
+  if (typeof expressInstance?.set === 'function') {
+    expressInstance.set('trust proxy', 1);
+  }
+
   app.setGlobalPrefix('api/v1');
   app.use(helmet());
   app.use(cookieParser());
@@ -29,14 +34,17 @@ export async function configureApp(app: Awaited<ReturnType<typeof NestFactory.cr
   );
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('SmartWater ERP API')
-    .setDescription('Integrated Drinking Water Manufacturing & Distribution Management System REST API')
-    .setVersion('1.0.0')
-    .addCookieAuth('sw_session')
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+  const appEnv = (process.env.APP_ENV ?? process.env.NODE_ENV ?? 'development').toLowerCase();
+  if (appEnv !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('SmartWater ERP API')
+      .setDescription('Integrated Drinking Water Manufacturing & Distribution Management System REST API')
+      .setVersion('1.0.0')
+      .addCookieAuth('sw_session')
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 }
 
 async function bootstrap(): Promise<void> {

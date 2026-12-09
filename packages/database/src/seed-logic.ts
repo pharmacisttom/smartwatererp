@@ -1,11 +1,19 @@
-﻿import { PrismaClient, DataScope, UserType, ProductType, CustomerType } from '@prisma/client';
+import { PrismaClient, DataScope, UserType, ProductType, CustomerType } from '@prisma/client';
 import * as argon2 from 'argon2';
 
 function assertSafeSeedEnvironment(): void {
   const nodeEnv = (process.env.NODE_ENV ?? '').toLowerCase();
+  const appEnv = (process.env.APP_ENV ?? '').toLowerCase();
+  const allowDemoSeed = (process.env.ALLOW_DEMO_SEED ?? '').toLowerCase() === 'true';
   const dbUrl = (process.env.DATABASE_URL ?? '').toLowerCase();
-  if (nodeEnv === 'production' || dbUrl.includes('prod')) {
+
+  if (appEnv === 'production' || dbUrl.includes('prod')) {
     throw new Error('BLOCKED: Refusing to run synthetic seed against production environment or database.');
+  }
+  if (nodeEnv === 'production' && !(appEnv === 'staging' && allowDemoSeed)) {
+    throw new Error(
+      'BLOCKED: Refusing to run synthetic seed when NODE_ENV=production unless APP_ENV=staging and ALLOW_DEMO_SEED=true.',
+    );
   }
 }
 

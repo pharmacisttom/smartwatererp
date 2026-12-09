@@ -24,7 +24,8 @@
 
 ## Remaining / Blocker (Not Yet Executed)
 
-- **Blocker:** Docker Desktop Service (`com.docker.service`) is `Stopped` on the Windows host and cannot be started from a non-elevated session (`Start-Service` returns `Cannot open com.docker.service service on computer '.'`; `//./pipe/dockerDesktopLinuxEngine` is unavailable).
+- **VPS Deployment Readiness:** Complete Ubuntu 24.04 LTS VPS deployment kit prepared (initial Prisma MySQL 8.4 migration SQL, `.dockerignore`, `node:22-bookworm-slim` Dockerfiles, `docker-compose.vps.yml`, staging/production env templates, Nginx HTTP bootstrap + HTTPS configs, and `scripts/vps/` automation scripts). See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md).
+- **Local Docker Blocker:** Docker Desktop Service (`com.docker.service`) is `Stopped` on the Windows host and cannot be started from a non-elevated session (`Start-Service` returns `Cannot open com.docker.service service on computer '.'`; `//./pipe/dockerDesktopLinuxEngine` is unavailable).
 - **Pending Verification Once Docker Desktop Is Started:**
   1. `pnpm docker:up` (MySQL 8.4 LTS on host port `3307` + Redis 7 on `6379`)
   2. `pnpm --filter @smartwater/database exec prisma migrate dev --name init_phase_00_foundation` (`smartwater_dev`)
