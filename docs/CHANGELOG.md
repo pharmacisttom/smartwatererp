@@ -1,5 +1,12 @@
 # Changelog — SmartWater ERP v1.0
 
+## [1.1.0-phase01] — Phase 01 Master Data & Inventory (2026-12-09)
+### Added
+- Incremental MySQL 8.4 migration (`20261209010000_phase_01_master_inventory`) adding `unit_conversions`, `suppliers`, `warehouses`, `stock_lots`, `stock_balances`, `stock_movements`, `stock_counts`, `stock_count_lines`.
+- NestJS API Modules: `OrganizationModule` (Factories/Departments), `UomModule` (Units/Conversions), `SuppliersModule`, `WarehousesModule`, and `InventoryModule` (Receive, Issue with QC/Expiry/Negative-Stock gates, Transfer, Barcode Lookup, Ledger, Stock Counts).
+- Next.js Admin Pages: `/master/organization`, `/master/units`, `/procurement/suppliers`, `/inventory/warehouses`, `/inventory/stock`, `/inventory/ledger`, `/inventory/counts`, plus updated Sidebar navigation.
+- Unit tests (`inventory.service.spec.ts` + expanded `validation.spec.ts`), integration suite (`phase01.integration.spec.ts`), and Playwright E2E spec (`tests/e2e/phase01.spec.ts`).
+
 ## [1.0.0-rc01] — Phase 00 Foundation (2026-12-09)
 ### Added
 - Monorepo workspace (`apps/web`, `apps/api`, `apps/worker`, `apps/customer-portal`, `apps/driver-portal`, `packages/*`).

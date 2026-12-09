@@ -11,8 +11,15 @@
 - [x] Build, Typecheck & Unit Tests (12/12 unit tests passing, 18/18 typecheck passing)
 - [ ] Live Docker MySQL 8.4 + Redis migrations, Integration tests (`smartwater_test`), and Playwright E2E + WCAG 2.2 AA verification (BLOCKED waiting on Docker Desktop startup)
 
+## Phase 01 — Master Data & Inventory (Implemented)
+- [x] Factories & Departments CRUD (`/master/organization`)
+- [x] UOM & Unit Conversions (`/master/units`)
+- [x] Suppliers Master (`/procurement/suppliers`)
+- [x] Multi-type Warehouses (`/inventory/warehouses`)
+- [x] Stock Lots, Balances, Append-only Ledger, Barcode Lookup, Receive/Issue/Transfer, Stock Counts (`/inventory/stock`, `/inventory/ledger`, `/inventory/counts`)
+- [x] Unit Tests for Negative Stock, QC Gate, Expiry Gate, Idempotency Key, and Stock Count Double-Post Prevention
+
 ## Upcoming Phases (Backlog)
-- **Phase 01:** Stock Ledger, UOM Conversions, Warehouse Transfers, Physical Count
 - **Phase 02:** BOM, Production Batches, FDA 462 / GMP 420 QC Specifications, Batch Release, Traceability & Recall
 - **Phase 03:** Quotations, Sales Orders, Price Lists, Credit Control, Subscriptions
 - **Phase 04:** Fleet, Route Planning, Offline Driver PWA, Returnable 20L Container Ledger

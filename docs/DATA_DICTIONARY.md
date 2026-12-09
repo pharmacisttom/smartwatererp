@@ -26,3 +26,11 @@
 | `customers` | B2C, Corporate, Distributor, OEM customers | UNIQUE(`companyId`, `code`), `branchId` FK, `creditLimit` `DECIMAL(14,2)`, `version` |
 | `tax_rates` | Effective-dated VAT rates (never hardcoded) | `code` UNIQUE, `ratePercent` `DECIMAL(6,4)`, `effectiveFrom`, `effectiveTo` |
 | `system_configs` | Configurable system parameters | `configKey` UNIQUE, JSON/string value |
+| `unit_conversions` | UOM conversion multipliers | UNIQUE(`fromUnitId`, `toUnitId`), `factor` `DECIMAL(14,4)` |
+| `suppliers` | Raw material, packaging & equipment vendors | UNIQUE(`companyId`, `code`), `supplierType`, `version` |
+| `warehouses` | Multi-type warehouses per branch | UNIQUE(`companyId`, `code`), `branchId` FK, `warehouseType`, `version` |
+| `stock_lots` | Production/receiving lots with QC & expiry | UNIQUE(`companyId`, `productId`, `lotNumber`), `barcode` UNIQUE, `qcStatus` |
+| `stock_balances` | Current balance per warehouse/product/lot | UNIQUE(`warehouseId`, `productId`, `lotId`), `qtyOnHand`/`qtyReserved` `DECIMAL(14,4)` |
+| `stock_movements` | Append-only stock ledger | `movementNo` UNIQUE, `idempotencyKey` UNIQUE, `DECIMAL(14,4)` quantities |
+| `stock_counts` | Physical inventory count headers | `countNo` UNIQUE, `status` (`DRAFT`, `POSTED`, `CANCELLED`), `version` |
+| `stock_count_lines` | Physical count lines & variances | UNIQUE(`stockCountId`, `productId`, `lotId`), `DECIMAL(14,4)` |

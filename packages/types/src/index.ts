@@ -6,6 +6,29 @@ export type ProductType = 'BOTTLED_WATER' | 'RETURNABLE_JUG' | 'OEM_PRODUCT' | '
 
 export type CustomerType = 'INDIVIDUAL' | 'CORPORATE' | 'DISTRIBUTOR' | 'OEM';
 
+export type SupplierType = 'RAW_MATERIAL' | 'PACKAGING' | 'EQUIPMENT' | 'SERVICE' | 'GENERAL';
+
+export type WarehouseType =
+  | 'RAW_MATERIAL'
+  | 'PACKAGING'
+  | 'FINISHED_GOODS'
+  | 'SPARE_PARTS'
+  | 'RETURNABLE_CONTAINER'
+  | 'VEHICLE';
+
+export type QcStatus = 'PENDING' | 'RELEASED' | 'QUARANTINED' | 'REJECTED' | 'RECALLED';
+
+export type StockMovementType =
+  | 'RECEIVE'
+  | 'ISSUE'
+  | 'TRANSFER_OUT'
+  | 'TRANSFER_IN'
+  | 'ADJUSTMENT_IN'
+  | 'ADJUSTMENT_OUT'
+  | 'REVERSAL';
+
+export type StockCountStatus = 'DRAFT' | 'POSTED' | 'CANCELLED';
+
 export const PERMISSION_CODES = [
   'dashboard.read',
   'company.read',
@@ -16,6 +39,16 @@ export const PERMISSION_CODES = [
   'branch.create',
   'branch.update',
   'branch.deactivate',
+  'factory.read',
+  'factory.create',
+  'factory.update',
+  'factory.deactivate',
+  'department.read',
+  'department.create',
+  'department.update',
+  'department.deactivate',
+  'uom.read',
+  'uom.manage',
   'role.read',
   'role.create',
   'role.update',
@@ -26,6 +59,20 @@ export const PERMISSION_CODES = [
   'product.update',
   'product.deactivate',
   'product.export',
+  'supplier.read',
+  'supplier.create',
+  'supplier.update',
+  'supplier.deactivate',
+  'warehouse.read',
+  'warehouse.create',
+  'warehouse.update',
+  'warehouse.deactivate',
+  'inventory.read',
+  'inventory.receive',
+  'inventory.issue',
+  'inventory.transfer',
+  'inventory.count',
+  'inventory.adjust',
   'customer.read',
   'customer.create',
   'customer.update',

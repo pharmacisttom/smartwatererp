@@ -15,6 +15,11 @@ import { ProductsModule } from './products/products.module';
 import { CustomersModule } from './customers/customers.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthModule } from './health/health.module';
+import { OrganizationModule } from './organization/organization.module';
+import { UomModule } from './uom/uom.module';
+import { SuppliersModule } from './suppliers/suppliers.module';
+import { WarehousesModule } from './warehouses/warehouses.module';
+import { InventoryModule } from './inventory/inventory.module';
 
 @Module({
   imports: [
@@ -32,7 +37,12 @@ import { HealthModule } from './health/health.module';
     AuthModule,
     CompaniesModule,
     BranchesModule,
+    OrganizationModule,
+    UomModule,
     ProductsModule,
+    SuppliersModule,
+    WarehousesModule,
+    InventoryModule,
     CustomersModule,
     DashboardModule,
     HealthModule,

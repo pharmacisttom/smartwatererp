@@ -1,4 +1,14 @@
-import { PrismaClient, DataScope, UserType, ProductType, CustomerType } from '@prisma/client';
+import {
+  PrismaClient,
+  DataScope,
+  UserType,
+  ProductType,
+  CustomerType,
+  SupplierType,
+  WarehouseType,
+  QcStatus,
+  StockMovementType,
+} from '@prisma/client';
 import * as argon2 from 'argon2';
 
 function assertSafeSeedEnvironment(): void {
@@ -27,6 +37,30 @@ export const PERMISSION_DEFINITIONS = [
   { code: 'branch.create', module: 'master', page: 'branches', action: 'create', description: 'Create branch' },
   { code: 'branch.update', module: 'master', page: 'branches', action: 'update', description: 'Update branch' },
   { code: 'branch.deactivate', module: 'master', page: 'branches', action: 'deactivate', description: 'Deactivate branch' },
+  { code: 'factory.read', module: 'master', page: 'factories', action: 'read', description: 'View factories' },
+  { code: 'factory.create', module: 'master', page: 'factories', action: 'create', description: 'Create factory' },
+  { code: 'factory.update', module: 'master', page: 'factories', action: 'update', description: 'Update factory' },
+  { code: 'factory.deactivate', module: 'master', page: 'factories', action: 'deactivate', description: 'Deactivate factory' },
+  { code: 'department.read', module: 'master', page: 'departments', action: 'read', description: 'View departments' },
+  { code: 'department.create', module: 'master', page: 'departments', action: 'create', description: 'Create department' },
+  { code: 'department.update', module: 'master', page: 'departments', action: 'update', description: 'Update department' },
+  { code: 'department.deactivate', module: 'master', page: 'departments', action: 'deactivate', description: 'Deactivate department' },
+  { code: 'uom.read', module: 'master', page: 'units', action: 'read', description: 'View units & conversions' },
+  { code: 'uom.manage', module: 'master', page: 'units', action: 'manage', description: 'Manage units & conversions' },
+  { code: 'supplier.read', module: 'procurement', page: 'suppliers', action: 'read', description: 'View suppliers' },
+  { code: 'supplier.create', module: 'procurement', page: 'suppliers', action: 'create', description: 'Create supplier' },
+  { code: 'supplier.update', module: 'procurement', page: 'suppliers', action: 'update', description: 'Update supplier' },
+  { code: 'supplier.deactivate', module: 'procurement', page: 'suppliers', action: 'deactivate', description: 'Deactivate supplier' },
+  { code: 'warehouse.read', module: 'inventory', page: 'warehouses', action: 'read', description: 'View warehouses' },
+  { code: 'warehouse.create', module: 'inventory', page: 'warehouses', action: 'create', description: 'Create warehouse' },
+  { code: 'warehouse.update', module: 'inventory', page: 'warehouses', action: 'update', description: 'Update warehouse' },
+  { code: 'warehouse.deactivate', module: 'inventory', page: 'warehouses', action: 'deactivate', description: 'Deactivate warehouse' },
+  { code: 'inventory.read', module: 'inventory', page: 'stock', action: 'read', description: 'View stock balances & ledger' },
+  { code: 'inventory.receive', module: 'inventory', page: 'stock', action: 'receive', description: 'Receive stock' },
+  { code: 'inventory.issue', module: 'inventory', page: 'stock', action: 'issue', description: 'Issue stock' },
+  { code: 'inventory.transfer', module: 'inventory', page: 'stock', action: 'transfer', description: 'Transfer stock' },
+  { code: 'inventory.count', module: 'inventory', page: 'counts', action: 'count', description: 'Create & post stock counts' },
+  { code: 'inventory.adjust', module: 'inventory', page: 'stock', action: 'adjust', description: 'Adjust stock' },
   { code: 'role.read', module: 'admin', page: 'roles', action: 'read', description: 'View roles & permissions' },
   { code: 'role.create', module: 'admin', page: 'roles', action: 'create', description: 'Create role' },
   { code: 'role.update', module: 'admin', page: 'roles', action: 'update', description: 'Update role' },
@@ -174,10 +208,20 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         'dashboard.read',
         'company.read',
         'branch.read',
+        'factory.read',
+        'department.read',
+        'uom.read',
         'product.read',
         'product.create',
         'product.update',
         'product.export',
+        'supplier.read',
+        'warehouse.read',
+        'inventory.read',
+        'inventory.receive',
+        'inventory.issue',
+        'inventory.transfer',
+        'inventory.count',
         'customer.read',
         'customer.create',
         'customer.update',
@@ -192,7 +236,19 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       description: 'ดูข้อมูลหลักและประวัติ Audit Log โดยไม่สามารถแก้ไขข้อมูลได้',
       dataScope: DataScope.COMPANY,
       isSystem: false,
-      perms: ['dashboard.read', 'company.read', 'branch.read', 'product.read', 'customer.read', 'audit.read'],
+      perms: [
+        'dashboard.read',
+        'company.read',
+        'branch.read',
+        'factory.read',
+        'uom.read',
+        'product.read',
+        'supplier.read',
+        'warehouse.read',
+        'inventory.read',
+        'customer.read',
+        'audit.read',
+      ],
     },
     {
       code: 'SALES_BRANCH_B',
@@ -201,7 +257,16 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       description: 'เข้าถึงและจัดการเฉพาะลูกค้าของสาขาเชียงใหม่ (BR-CNX)',
       dataScope: DataScope.ASSIGNED_BRANCHES,
       isSystem: false,
-      perms: ['dashboard.read', 'branch.read', 'product.read', 'customer.read', 'customer.create', 'customer.update'],
+      perms: [
+        'dashboard.read',
+        'branch.read',
+        'product.read',
+        'warehouse.read',
+        'inventory.read',
+        'customer.read',
+        'customer.create',
+        'customer.update',
+      ],
     },
   ];
 
@@ -636,4 +701,213 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       updatedBy: 'SEED',
     },
   });
+
+  // 11. Phase 01: Unit Conversions
+  const unitConversions = [
+    { from: 'PACK', to: 'BTL', factor: '12.0000' },
+    { from: 'CASE', to: 'BTL', factor: '24.0000' },
+    { from: 'PALLET', to: 'PACK', factor: '60.0000' },
+  ];
+  for (const uc of unitConversions) {
+    const fromId = uomMap.get(uc.from);
+    const toId = uomMap.get(uc.to);
+    if (fromId && toId) {
+      await prisma.unitConversion.upsert({
+        where: { fromUnitId_toUnitId: { fromUnitId: fromId, toUnitId: toId } },
+        update: {},
+        create: { fromUnitId: fromId, toUnitId: toId, factor: uc.factor },
+      });
+    }
+  }
+
+  // 12. Phase 01: Suppliers [DEMO]
+  const suppliers = [
+    {
+      code: 'SUP-PET-001',
+      nameTh: 'บริษัท ไทยพลาสติก พรีฟอร์ม จำกัด [DEMO]',
+      nameEn: 'Thai Plastic Preform Co., Ltd. [DEMO]',
+      supplierType: SupplierType.PACKAGING,
+      taxId: '0105560009001',
+      phone: '02-333-9001',
+      email: 'sales@demo-preform.local',
+      address: '111 นิคมอุตสาหกรรมบางพลี จ.สมุทรปราการ 10540 [DEMO]',
+      paymentTermDays: 30,
+    },
+    {
+      code: 'SUP-LBL-002',
+      nameTh: 'หจก. สยามการพิมพ์ฉลาก [DEMO]',
+      nameEn: 'Siam Label Printing [DEMO]',
+      supplierType: SupplierType.PACKAGING,
+      taxId: '0103560009002',
+      phone: '02-333-9002',
+      email: 'order@demo-label.local',
+      address: '222 ถนนพระราม 2 เขตบางขุนเทียน กรุงเทพมหานคร 10150 [DEMO]',
+      paymentTermDays: 30,
+    },
+    {
+      code: 'SUP-RO-003',
+      nameTh: 'บริษัท อควา เทคโนโลยี เอ็นจิเนียริ่ง จำกัด [DEMO]',
+      nameEn: 'Aqua Technology Engineering [DEMO]',
+      supplierType: SupplierType.EQUIPMENT,
+      taxId: '0105560009003',
+      phone: '02-333-9003',
+      email: 'service@demo-aquatech.local',
+      address: '333 ถนนวิภาวดีรังสิต เขตจตุจักร กรุงเทพมหานคร 10900 [DEMO]',
+      paymentTermDays: 45,
+    },
+  ];
+  for (const s of suppliers) {
+    await prisma.supplier.upsert({
+      where: { companyId_code: { companyId: company.id, code: s.code } },
+      update: {},
+      create: { companyId: company.id, ...s, createdBy: 'SEED', updatedBy: 'SEED' },
+    });
+  }
+
+  // 13. Phase 01: Warehouses [DEMO]
+  const warehousesDef = [
+    { code: 'WH-RAW-BKK', branchId: branchHq.id, nameTh: 'คลังวัตถุดิบและเคมีภัณฑ์ (กทม.) [DEMO]', nameEn: 'Raw Material Warehouse BKK [DEMO]', warehouseType: WarehouseType.RAW_MATERIAL },
+    { code: 'WH-PKG-BKK', branchId: branchHq.id, nameTh: 'คลังบรรจุภัณฑ์ ขวด/ฝา/ฉลาก (กทม.) [DEMO]', nameEn: 'Packaging Warehouse BKK [DEMO]', warehouseType: WarehouseType.PACKAGING },
+    { code: 'WH-FG-BKK', branchId: branchHq.id, nameTh: 'คลังสินค้าสำเร็จรูป กรุงเทพฯ [DEMO]', nameEn: 'Finished Goods Warehouse BKK [DEMO]', warehouseType: WarehouseType.FINISHED_GOODS },
+    { code: 'WH-JUG-BKK', branchId: branchHq.id, nameTh: 'คลังถังหมุนเวียน 20 ลิตร (กทม.) [DEMO]', nameEn: 'Returnable 20L Jug Warehouse BKK [DEMO]', warehouseType: WarehouseType.RETURNABLE_CONTAINER },
+    { code: 'WH-FG-CNX', branchId: branchCnx.id, nameTh: 'คลังสินค้าสำเร็จรูป เชียงใหม่ [DEMO]', nameEn: 'Finished Goods Warehouse CNX [DEMO]', warehouseType: WarehouseType.FINISHED_GOODS },
+  ];
+  const whMap = new Map<string, string>();
+  for (const w of warehousesDef) {
+    const row = await prisma.warehouse.upsert({
+      where: { companyId_code: { companyId: company.id, code: w.code } },
+      update: {},
+      create: { companyId: company.id, ...w, createdBy: 'SEED', updatedBy: 'SEED' },
+    });
+    whMap.set(w.code, row.id);
+  }
+
+  // 14. Phase 01: Initial Stock Lots, Balances & Ledger [DEMO]
+  const prod600 = await prisma.product.findUnique({ where: { sku: 'SW-PET-600' } });
+  const prodJug = await prisma.product.findUnique({ where: { sku: 'SW-JUG-20L' } });
+  const whFgBkk = whMap.get('WH-FG-BKK');
+  const whJugBkk = whMap.get('WH-JUG-BKK');
+  const whFgCnx = whMap.get('WH-FG-CNX');
+
+  if (prod600 && prodJug && whFgBkk && whJugBkk && whFgCnx) {
+    const lotSeedDefs = [
+      {
+        product: prod600,
+        warehouseId: whFgBkk,
+        lotNumber: 'LOT-600-261201-REL',
+        barcode: 'LOT8859000006001',
+        qcStatus: QcStatus.RELEASED,
+        expiresAt: new Date('2027-12-01T00:00:00.000Z'),
+        qty: '2400.0000',
+        reorderPoint: '500.0000',
+        safetyStock: '200.0000',
+        idem: 'SEED-RCV-LOT-600-REL',
+      },
+      {
+        product: prod600,
+        warehouseId: whFgBkk,
+        lotNumber: 'LOT-600-261202-QUAR',
+        barcode: 'LOT8859000006002',
+        qcStatus: QcStatus.QUARANTINED,
+        expiresAt: new Date('2027-12-02T00:00:00.000Z'),
+        qty: '300.0000',
+        reorderPoint: '0.0000',
+        safetyStock: '0.0000',
+        idem: 'SEED-RCV-LOT-600-QUAR',
+      },
+      {
+        product: prod600,
+        warehouseId: whFgCnx,
+        lotNumber: 'LOT-600-261201-CNX',
+        barcode: 'LOT8859000006003',
+        qcStatus: QcStatus.RELEASED,
+        expiresAt: new Date('2027-12-01T00:00:00.000Z'),
+        qty: '960.0000',
+        reorderPoint: '300.0000',
+        safetyStock: '120.0000',
+        idem: 'SEED-RCV-LOT-600-CNX',
+      },
+      {
+        product: prodJug,
+        warehouseId: whJugBkk,
+        lotNumber: 'LOT-JUG-261201-REL',
+        barcode: 'LOT8859000020001',
+        qcStatus: QcStatus.RELEASED,
+        expiresAt: new Date('2027-06-01T00:00:00.000Z'),
+        qty: '450.0000',
+        reorderPoint: '100.0000',
+        safetyStock: '50.0000',
+        idem: 'SEED-RCV-LOT-JUG-REL',
+      },
+    ];
+
+    for (const item of lotSeedDefs) {
+      const lot = await prisma.stockLot.upsert({
+        where: {
+          companyId_productId_lotNumber: {
+            companyId: company.id,
+            productId: item.product.id,
+            lotNumber: item.lotNumber,
+          },
+        },
+        update: {},
+        create: {
+          companyId: company.id,
+          productId: item.product.id,
+          lotNumber: item.lotNumber,
+          barcode: item.barcode,
+          qcStatus: item.qcStatus,
+          manufacturedAt: new Date('2026-12-01T00:00:00.000Z'),
+          expiresAt: item.expiresAt,
+          createdBy: 'SEED',
+        },
+      });
+
+      const existingMovement = await prisma.stockMovement.findUnique({
+        where: { idempotencyKey: item.idem },
+      });
+      if (!existingMovement) {
+        await prisma.stockBalance.upsert({
+          where: {
+            warehouseId_productId_lotId: {
+              warehouseId: item.warehouseId,
+              productId: item.product.id,
+              lotId: lot.id,
+            },
+          },
+          update: {},
+          create: {
+            warehouseId: item.warehouseId,
+            productId: item.product.id,
+            lotId: lot.id,
+            qtyOnHand: item.qty,
+            qtyReserved: '0.0000',
+            reorderPoint: item.reorderPoint,
+            safetyStock: item.safetyStock,
+          },
+        });
+
+        await prisma.stockMovement.create({
+          data: {
+            companyId: company.id,
+            movementNo: `MOV-${item.lotNumber}`,
+            movementType: StockMovementType.RECEIVE,
+            warehouseId: item.warehouseId,
+            productId: item.product.id,
+            lotId: lot.id,
+            unitId: item.product.baseUnitId,
+            qty: item.qty,
+            baseQty: item.qty,
+            unitCost: item.product.standardCost,
+            totalCost: (Number(item.qty) * Number(item.product.standardCost)).toFixed(2),
+            balanceAfter: item.qty,
+            referenceNo: 'INIT-SEED-DEMO',
+            notes: 'ยอดตั้งต้นระบบ [DEMO]',
+            idempotencyKey: item.idem,
+            createdBy: 'SEED',
+          },
+        });
+      }
+    }
+  }
 }

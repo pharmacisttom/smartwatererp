@@ -26,5 +26,13 @@
 | `GET/POST/PATCH` | `/api/v1/branches` | `branch.*` | Branch CRUD + deactivate (branch-scoped) |
 | `GET/POST/PATCH` | `/api/v1/products` | `product.*` | Product CRUD + `/lookups` + deactivate |
 | `GET/POST/PATCH` | `/api/v1/customers` | `customer.*` | Customer CRUD + deactivate (strict branch scope) |
+| `GET/POST/PATCH` | `/api/v1/factories` | `factory.*` | Factory CRUD + deactivate (branch-scoped) |
+| `GET/POST/PATCH` | `/api/v1/departments` | `department.*` | Department CRUD + deactivate |
+| `GET/POST/PATCH` | `/api/v1/units`, `/unit-conversions` | `uom.*` | Units of Measure & Conversion factors |
+| `GET/POST/PATCH` | `/api/v1/suppliers` | `supplier.*` | Supplier CRUD + deactivate |
+| `GET/POST/PATCH` | `/api/v1/warehouses` | `warehouse.*` | Warehouse CRUD + deactivate (branch-scoped) |
+| `GET` | `/api/v1/inventory/balances`, `/lots`, `/ledger`, `/barcode/:code` | `inventory.read` | Stock Balances, Lots, Append-only Ledger & Barcode lookup |
+| `POST` | `/api/v1/inventory/receive`, `/issue`, `/transfer` | `inventory.*` | Transactional Stock movements with Idempotency Key & QC/negative-stock gates |
+| `GET/POST` | `/api/v1/inventory/counts`, `/counts/:id/post` | `inventory.count` | Physical Stock Count & atomic variance posting |
 | `GET` | `/api/v1/audit-logs` | `audit.read` | Paginated immutable audit trail |
 | `GET` | `/api/v1/security-logs` | `audit.read` | Paginated security event log |

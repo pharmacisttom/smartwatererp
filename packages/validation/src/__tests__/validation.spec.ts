@@ -4,7 +4,11 @@ import {
   createCustomerSchema,
   createProductSchema,
   createRoleSchema,
+  createUnitConversionSchema,
   loginSchema,
+  stockIssueSchema,
+  stockReceiveSchema,
+  stockTransferSchema,
 } from '../index';
 
 describe('@smartwater/validation', () => {
@@ -53,5 +57,46 @@ describe('@smartwater/validation', () => {
       phone: '02-000-0000',
       billingAddress: 'Bangkok 10110',
     }).success).toBe(false);
+  });
+
+  it('validates Phase 01 unit conversion and inventory movement schemas', () => {
+    expect(
+      createUnitConversionSchema.safeParse({
+        fromUnitId: 'uom-1',
+        toUnitId: 'uom-1',
+        factor: '12',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      stockReceiveSchema.safeParse({
+        warehouseId: 'wh-1',
+        productId: 'prod-1',
+        lotNumber: 'LOT-2026-01',
+        qty: '0',
+        idempotencyKey: 'idem-key-0001',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      stockIssueSchema.safeParse({
+        warehouseId: 'wh-1',
+        productId: 'prod-1',
+        lotId: 'lot-1',
+        qty: '10.5',
+        idempotencyKey: 'idem-key-0002',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      stockTransferSchema.safeParse({
+        fromWarehouseId: 'wh-1',
+        toWarehouseId: 'wh-1',
+        productId: 'prod-1',
+        lotId: 'lot-1',
+        qty: '5',
+        idempotencyKey: 'idem-key-0003',
+      }).success,
+    ).toBe(false);
   });
 });

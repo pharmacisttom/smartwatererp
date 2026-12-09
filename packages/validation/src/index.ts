@@ -141,3 +141,157 @@ export const createCustomerSchema = z.object({
 export const updateCustomerSchema = createCustomerSchema.partial().extend({
   version: z.coerce.number().int().min(1),
 });
+
+// ================= PHASE 01: MASTER DATA & INVENTORY =================
+
+export const quantitySchema = z
+  .union([z.number(), z.string()])
+  .transform((v) => (typeof v === 'string' ? v.trim() : v.toFixed(4)))
+  .refine((v) => /^\d+(\.\d{1,4})?$/.test(v), 'จำนวนต้องเป็นตัวเลขไม่ติดลบ (ทศนิยมไม่เกิน 4 ตำแหน่ง)')
+  .refine((v) => Number(v) >= 0, 'จำนวนต้องมากกว่าหรือเท่ากับ 0');
+
+export const positiveQuantitySchema = quantitySchema.refine((v) => Number(v) > 0, 'จำนวนต้องมากกว่า 0');
+
+export const createFactorySchema = z.object({
+  companyId: z.string().trim().min(1).optional(),
+  branchId: z.string().trim().min(1, 'กรุณาเลือกสาขา'),
+  code: z.string().trim().min(2).max(30),
+  nameTh: z.string().trim().min(2).max(200),
+  nameEn: z.string().trim().min(2).max(200),
+  fdaLicenseNo: z.string().trim().max(80).optional().or(z.literal('')),
+});
+
+export const updateFactorySchema = createFactorySchema.partial().extend({
+  version: z.coerce.number().int().min(1),
+});
+
+export const createDepartmentSchema = z.object({
+  companyId: z.string().trim().min(1).optional(),
+  code: z.string().trim().min(2).max(30),
+  nameTh: z.string().trim().min(2).max(200),
+  nameEn: z.string().trim().min(2).max(200),
+});
+
+export const updateDepartmentSchema = createDepartmentSchema.partial().extend({
+  version: z.coerce.number().int().min(1),
+});
+
+export const createUomSchema = z.object({
+  code: z.string().trim().min(1).max(20).regex(/^[A-Z0-9_]+$/, 'รหัสหน่วยต้องเป็น A-Z, 0-9 หรือ _'),
+  nameTh: z.string().trim().min(1).max(80),
+  nameEn: z.string().trim().min(1).max(80),
+});
+
+export const updateUomSchema = createUomSchema.partial();
+
+export const createUnitConversionSchema = z
+  .object({
+    fromUnitId: z.string().trim().min(1),
+    toUnitId: z.string().trim().min(1),
+    factor: positiveQuantitySchema,
+  })
+  .refine((d) => d.fromUnitId !== d.toUnitId, {
+    message: 'หน่วยต้นทางและหน่วยปลายทางต้องไม่ซ้ำกัน',
+    path: ['toUnitId'],
+  });
+
+export const supplierTypeSchema = z.enum(['RAW_MATERIAL', 'PACKAGING', 'EQUIPMENT', 'SERVICE', 'GENERAL']);
+
+export const createSupplierSchema = z.object({
+  companyId: z.string().trim().min(1).optional(),
+  code: z.string().trim().min(2).max(40),
+  nameTh: z.string().trim().min(2).max(200),
+  nameEn: z.string().trim().max(200).optional().or(z.literal('')),
+  supplierType: supplierTypeSchema,
+  taxId: thaiTaxIdSchema,
+  phone: z.string().trim().min(6).max(40),
+  email: z.string().trim().email().optional().or(z.literal('')),
+  address: z.string().trim().min(4).max(500),
+  paymentTermDays: z.coerce.number().int().min(0).max(365).default(30),
+});
+
+export const updateSupplierSchema = createSupplierSchema.partial().extend({
+  version: z.coerce.number().int().min(1),
+});
+
+export const warehouseTypeSchema = z.enum([
+  'RAW_MATERIAL',
+  'PACKAGING',
+  'FINISHED_GOODS',
+  'SPARE_PARTS',
+  'RETURNABLE_CONTAINER',
+  'VEHICLE',
+]);
+
+export const createWarehouseSchema = z.object({
+  companyId: z.string().trim().min(1).optional(),
+  branchId: z.string().trim().min(1, 'กรุณาเลือกสาขา'),
+  code: z.string().trim().min(2).max(30),
+  nameTh: z.string().trim().min(2).max(200),
+  nameEn: z.string().trim().min(2).max(200),
+  warehouseType: warehouseTypeSchema,
+});
+
+export const updateWarehouseSchema = createWarehouseSchema.partial().extend({
+  version: z.coerce.number().int().min(1),
+});
+
+export const qcStatusSchema = z.enum(['PENDING', 'RELEASED', 'QUARANTINED', 'REJECTED', 'RECALLED']);
+
+export const stockReceiveSchema = z.object({
+  warehouseId: z.string().trim().min(1),
+  productId: z.string().trim().min(1),
+  unitId: z.string().trim().min(1).optional(),
+  lotNumber: z.string().trim().min(2).max(60),
+  barcode: z.string().trim().max(80).optional().or(z.literal('')),
+  qty: positiveQuantitySchema,
+  unitCost: decimalAmountSchema.default('0.00'),
+  qcStatus: qcStatusSchema.default('RELEASED'),
+  manufacturedAt: z.string().datetime().optional().or(z.literal('')),
+  expiresAt: z.string().datetime().optional().or(z.literal('')),
+  referenceNo: z.string().trim().max(80).optional().or(z.literal('')),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
+  idempotencyKey: z.string().trim().min(8).max(80),
+});
+
+export const stockIssueSchema = z.object({
+  warehouseId: z.string().trim().min(1),
+  productId: z.string().trim().min(1),
+  lotId: z.string().trim().min(1),
+  unitId: z.string().trim().min(1).optional(),
+  qty: positiveQuantitySchema,
+  referenceNo: z.string().trim().max(80).optional().or(z.literal('')),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
+  idempotencyKey: z.string().trim().min(8).max(80),
+});
+
+export const stockTransferSchema = z
+  .object({
+    fromWarehouseId: z.string().trim().min(1),
+    toWarehouseId: z.string().trim().min(1),
+    productId: z.string().trim().min(1),
+    lotId: z.string().trim().min(1),
+    unitId: z.string().trim().min(1).optional(),
+    qty: positiveQuantitySchema,
+    referenceNo: z.string().trim().max(80).optional().or(z.literal('')),
+    notes: z.string().trim().max(500).optional().or(z.literal('')),
+    idempotencyKey: z.string().trim().min(8).max(80),
+  })
+  .refine((d) => d.fromWarehouseId !== d.toWarehouseId, {
+    message: 'คลังต้นทางและคลังปลายทางต้องไม่ซ้ำกัน',
+    path: ['toWarehouseId'],
+  });
+
+export const createStockCountSchema = z.object({
+  warehouseId: z.string().trim().min(1),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
+  lines: z
+    .array(
+      z.object({
+        productId: z.string().trim().min(1),
+        lotId: z.string().trim().min(1),
+        countedQty: quantitySchema,
+      }),
+    )
+    .min(1, 'ต้องระบุรายการตรวจนับอย่างน้อย 1 รายการ'),
+});

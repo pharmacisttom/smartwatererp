@@ -37,6 +37,47 @@ enum CustomerType {
   OEM
 }
 
+enum SupplierType {
+  RAW_MATERIAL
+  PACKAGING
+  EQUIPMENT
+  SERVICE
+  GENERAL
+}
+
+enum WarehouseType {
+  RAW_MATERIAL
+  PACKAGING
+  FINISHED_GOODS
+  SPARE_PARTS
+  RETURNABLE_CONTAINER
+  VEHICLE
+}
+
+enum QcStatus {
+  PENDING
+  RELEASED
+  QUARANTINED
+  REJECTED
+  RECALLED
+}
+
+enum StockMovementType {
+  RECEIVE
+  ISSUE
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  REVERSAL
+}
+
+enum StockCountStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
 model Company {
   id        String   @id @default(cuid())
   code      String   @unique @db.VarChar(30)
@@ -57,9 +98,14 @@ model Company {
   factories   Factory[]
   departments Department[]
   users       User[]
-  products    Product[]
-  customers   Customer[]
-  taxRates    TaxRate[]
+  products       Product[]
+  customers      Customer[]
+  taxRates       TaxRate[]
+  suppliers      Supplier[]
+  warehouses     Warehouse[]
+  stockLots      StockLot[]
+  stockMovements StockMovement[]
+  stockCounts    StockCount[]
 
   @@index([isActive])
   @@map("companies")
@@ -87,6 +133,7 @@ model Branch {
   factories        Factory[]
   userBranchScopes UserBranchScope[]
   customers        Customer[]
+  warehouses       Warehouse[]
 
   @@unique([companyId, code])
   @@index([companyId, isActive])
@@ -304,7 +351,10 @@ model UnitOfMeasure {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  products Product[]
+  products        Product[]
+  fromConversions UnitConversion[] @relation("FromUnit")
+  toConversions   UnitConversion[] @relation("ToUnit")
+  stockMovements  StockMovement[]
 
   @@map("units_of_measure")
 }
@@ -362,10 +412,14 @@ model Product {
   createdBy     String?     @map("created_by") @db.VarChar(64)
   updatedBy     String?     @map("updated_by") @db.VarChar(64)
 
-  company  Company         @relation(fields: [companyId], references: [id])
-  category ProductCategory @relation(fields: [categoryId], references: [id])
-  brand    Brand           @relation(fields: [brandId], references: [id])
-  baseUnit UnitOfMeasure   @relation(fields: [baseUnitId], references: [id])
+  company         Company          @relation(fields: [companyId], references: [id])
+  category        ProductCategory  @relation(fields: [categoryId], references: [id])
+  brand           Brand            @relation(fields: [brandId], references: [id])
+  baseUnit        UnitOfMeasure    @relation(fields: [baseUnitId], references: [id])
+  stockLots       StockLot[]
+  stockBalances   StockBalance[]
+  stockMovements  StockMovement[]
+  stockCountLines StockCountLine[]
 
   @@index([companyId, isActive])
   @@index([categoryId])
@@ -434,4 +488,192 @@ model SystemConfig {
   updatedBy   String?  @map("updated_by") @db.VarChar(64)
 
   @@map("system_configs")
+}
+
+// ================= PHASE 01: MASTER DATA & INVENTORY =================
+
+model UnitConversion {
+  id         String   @id @default(cuid())
+  fromUnitId String   @map("from_unit_id")
+  toUnitId   String   @map("to_unit_id")
+  factor     Decimal  @db.Decimal(14, 4)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  fromUnit UnitOfMeasure @relation("FromUnit", fields: [fromUnitId], references: [id])
+  toUnit   UnitOfMeasure @relation("ToUnit", fields: [toUnitId], references: [id])
+
+  @@unique([fromUnitId, toUnitId])
+  @@map("unit_conversions")
+}
+
+model Supplier {
+  id              String       @id @default(cuid())
+  companyId       String       @map("company_id")
+  code            String       @db.VarChar(40)
+  nameTh          String       @map("name_th") @db.VarChar(200)
+  nameEn          String?      @map("name_en") @db.VarChar(200)
+  supplierType    SupplierType @map("supplier_type")
+  taxId           String?      @map("tax_id") @db.VarChar(20)
+  phone           String       @db.VarChar(40)
+  email           String?      @db.VarChar(150)
+  address         String       @db.Text
+  paymentTermDays Int          @default(30) @map("payment_term_days")
+  isActive        Boolean      @default(true) @map("is_active")
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  createdBy       String?      @map("created_by") @db.VarChar(64)
+  updatedBy       String?      @map("updated_by") @db.VarChar(64)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([companyId, isActive])
+  @@index([supplierType])
+  @@map("suppliers")
+}
+
+model Warehouse {
+  id            String        @id @default(cuid())
+  companyId     String        @map("company_id")
+  branchId      String        @map("branch_id")
+  code          String        @db.VarChar(30)
+  nameTh        String        @map("name_th") @db.VarChar(200)
+  nameEn        String        @map("name_en") @db.VarChar(200)
+  warehouseType WarehouseType @map("warehouse_type")
+  isActive      Boolean       @default(true) @map("is_active")
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  createdBy     String?       @map("created_by") @db.VarChar(64)
+  updatedBy     String?       @map("updated_by") @db.VarChar(64)
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  branch         Branch          @relation(fields: [branchId], references: [id])
+  stockBalances  StockBalance[]
+  stockMovements StockMovement[]
+  stockCounts    StockCount[]
+
+  @@unique([companyId, code])
+  @@index([branchId, isActive])
+  @@index([warehouseType])
+  @@map("warehouses")
+}
+
+model StockLot {
+  id             String    @id @default(cuid())
+  companyId      String    @map("company_id")
+  productId      String    @map("product_id")
+  lotNumber      String    @map("lot_number") @db.VarChar(60)
+  barcode        String?   @unique @db.VarChar(80)
+  qcStatus       QcStatus  @default(PENDING) @map("qc_status")
+  manufacturedAt DateTime? @map("manufactured_at")
+  expiresAt      DateTime? @map("expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      String?   @map("created_by") @db.VarChar(64)
+
+  company         Company          @relation(fields: [companyId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
+  stockBalances   StockBalance[]
+  stockMovements  StockMovement[]
+  stockCountLines StockCountLine[]
+
+  @@unique([companyId, productId, lotNumber])
+  @@index([productId, qcStatus])
+  @@index([expiresAt])
+  @@map("stock_lots")
+}
+
+model StockBalance {
+  id            String   @id @default(cuid())
+  warehouseId   String   @map("warehouse_id")
+  productId     String   @map("product_id")
+  lotId         String   @map("lot_id")
+  qtyOnHand     Decimal  @default(0.0000) @map("qty_on_hand") @db.Decimal(14, 4)
+  qtyReserved   Decimal  @default(0.0000) @map("qty_reserved") @db.Decimal(14, 4)
+  reorderPoint  Decimal  @default(0.0000) @map("reorder_point") @db.Decimal(14, 4)
+  safetyStock   Decimal  @default(0.0000) @map("safety_stock") @db.Decimal(14, 4)
+  version       Int      @default(1)
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+  lot       StockLot  @relation(fields: [lotId], references: [id])
+
+  @@unique([warehouseId, productId, lotId])
+  @@index([warehouseId, productId])
+  @@map("stock_balances")
+}
+
+model StockMovement {
+  id                 String            @id @default(cuid())
+  companyId          String            @map("company_id")
+  movementNo         String            @unique @map("movement_no") @db.VarChar(64)
+  movementType       StockMovementType @map("movement_type")
+  warehouseId        String            @map("warehouse_id")
+  relatedWarehouseId String?           @map("related_warehouse_id") @db.VarChar(64)
+  productId          String            @map("product_id")
+  lotId              String            @map("lot_id")
+  unitId             String            @map("unit_id")
+  qty                Decimal           @db.Decimal(14, 4)
+  baseQty            Decimal           @map("base_qty") @db.Decimal(14, 4)
+  unitCost           Decimal           @default(0.00) @map("unit_cost") @db.Decimal(14, 2)
+  totalCost          Decimal           @default(0.00) @map("total_cost") @db.Decimal(14, 2)
+  balanceAfter       Decimal           @map("balance_after") @db.Decimal(14, 4)
+  referenceNo        String?           @map("reference_no") @db.VarChar(80)
+  notes              String?           @db.VarChar(500)
+  idempotencyKey     String            @unique @map("idempotency_key") @db.VarChar(100)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  createdBy          String?           @map("created_by") @db.VarChar(64)
+
+  company   Company       @relation(fields: [companyId], references: [id])
+  warehouse Warehouse     @relation(fields: [warehouseId], references: [id])
+  product   Product       @relation(fields: [productId], references: [id])
+  lot       StockLot      @relation(fields: [lotId], references: [id])
+  unit      UnitOfMeasure @relation(fields: [unitId], references: [id])
+
+  @@index([warehouseId, productId, createdAt])
+  @@index([movementType, createdAt])
+  @@map("stock_movements")
+}
+
+model StockCount {
+  id          String           @id @default(cuid())
+  companyId   String           @map("company_id")
+  countNo     String           @unique @map("count_no") @db.VarChar(64)
+  warehouseId String           @map("warehouse_id")
+  status      StockCountStatus @default(DRAFT)
+  notes       String?          @db.VarChar(500)
+  version     Int              @default(1)
+  countedAt   DateTime         @default(now()) @map("counted_at")
+  postedAt    DateTime?        @map("posted_at")
+  createdBy   String?          @map("created_by") @db.VarChar(64)
+  postedBy    String?          @map("posted_by") @db.VarChar(64)
+
+  company   Company          @relation(fields: [companyId], references: [id])
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id])
+  lines     StockCountLine[]
+
+  @@index([warehouseId, status])
+  @@map("stock_counts")
+}
+
+model StockCountLine {
+  id           String  @id @default(cuid())
+  stockCountId String  @map("stock_count_id")
+  productId    String  @map("product_id")
+  lotId        String  @map("lot_id")
+  systemQty    Decimal @map("system_qty") @db.Decimal(14, 4)
+  countedQty   Decimal @map("counted_qty") @db.Decimal(14, 4)
+  varianceQty  Decimal @map("variance_qty") @db.Decimal(14, 4)
+
+  stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id])
+  lot        StockLot   @relation(fields: [lotId], references: [id])
+
+  @@unique([stockCountId, productId, lotId])
+  @@map("stock_count_lines")
 }
