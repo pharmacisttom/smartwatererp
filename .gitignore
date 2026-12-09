@@ -33,6 +33,7 @@ tmp/
 # Database dumps & backups (never commit database dumps)
 *.sql
 !infrastructure/docker/mysql/init/*.sql
+!packages/database/prisma/migrations/**/*.sql
 *.sql.gz
 *.dump
 *.bak
