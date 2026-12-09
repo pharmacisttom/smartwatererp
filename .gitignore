@@ -1,0 +1,43 @@
+# Environment variables (never commit secrets or local env files)
+.env
+.env.*
+!.env.example
+apps/**/.env
+apps/**/.env.*
+packages/**/.env
+packages/**/.env.*
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Logs & Test artifacts
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+coverage/
+playwright-report/
+test-results/
+tmp/
+
+# Database dumps & backups (never commit database dumps)
+*.sql
+!infrastructure/docker/mysql/init/*.sql
+*.sql.gz
+*.dump
+*.bak
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
